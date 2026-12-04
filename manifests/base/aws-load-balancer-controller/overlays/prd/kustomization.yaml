@@ -11,7 +11,7 @@ helmCharts:
   releaseName: aws-load-balancer-controller
   includeCRDs: true
   repo: https://aws.github.io/eks-charts
-  version: 3.7.0
+  version: 3.7.1
   valuesInline:
     clusterName: <PROD_CLUSTER_NAME>
     region: <REGION>
