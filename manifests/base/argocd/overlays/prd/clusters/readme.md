@@ -35,6 +35,8 @@ Set the ESO client ID and tenant ID in the [Azure Helm overlay](../../../../exte
 
 Point [argocd-app.yaml](../../../argocd-app.yaml) at your fork. Render the production overlay and check the result before applying the Application once on the management cluster. Enable `clusters` and `repos` separately in the production overlay when each is ready.
 
+For the optional [GitHub example](../repos/team-repo/kustomization.yaml), replace the organization URL and set the three GitHub App values in Key Vault. Store the private key as a PEM string. The overlay replaces the entire AWS data mapping with Azure keys. For Azure DevOps, use the [separate base](../../../base/repos/azdevops-external-secret.yaml) and supply the target name and URL.
+
 ### 2. Configure ClusterSecretStore
 
 The External Secrets Operator uses a `ClusterSecretStore` named `argocd-prd-store` (see `manifests/base/external-secrets-operator/overlays/azure/cluster-secret-store.yaml`). Ensure:

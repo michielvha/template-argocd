@@ -6,7 +6,7 @@ resources:
 
 patches:
 - target:
-    name: repo-external-secret
+    name: github-external-secret
     kind: ExternalSecret
   patch: |-
     - op: replace
@@ -17,10 +17,19 @@ patches:
       value: team-repo-secret
     - op: replace
       path: /spec/target/template/data/url
-      value: https://dev.azure.com/example/team/_git/
+      value: https://github.com/example-org/
     - op: replace
-      path: /spec/data/0/remoteRef/key
-      value: secret/team-repo-password
+      path: /spec/secretStoreRef/name
+      value: argocd-prd-store
     - op: replace
-      path: /spec/data/1/remoteRef/key
-      value: secret/team-repo-username
+      path: /spec/data
+      value:
+        - secretKey: app_id
+          remoteRef:
+            key: secret/github-app-id
+        - secretKey: installation_id
+          remoteRef:
+            key: secret/github-app-installation-id
+        - secretKey: private_key_pem
+          remoteRef:
+            key: secret/github-app-private-key

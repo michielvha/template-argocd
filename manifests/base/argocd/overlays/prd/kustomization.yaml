@@ -8,7 +8,7 @@ resources:
 - https://raw.githubusercontent.com/argoproj/argo-cd/v3.1.6/manifests/ha/install.yaml
 - projects
 # - clusters  # Enable after configuring the AKS cluster overlays.
-# - repos     # Enable after configuring Azure DevOps credentials.
+# - repos     # Enable after configuring GitHub App credentials.
 
 configMapGenerator:
 - name: argocd-cm
