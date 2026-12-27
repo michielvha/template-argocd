@@ -35,9 +35,9 @@ Set the ESO client ID and tenant ID in the [Azure Helm overlay](../../../../exte
 
 Point the [platform Application](../../../../platform-app.yaml) at your fork. In the [production overlay](../../../../../overlays/prd/kustomization.yaml), enable the Azure ESO overlay if this platform manages ESO. Enable `clusters` and `repos` separately in the Argo CD overlay when each is ready.
 
-Render from the repository root with `kubectl kustomize --enable-helm manifests/overlays/prd`. Check the resources and the Application's source before applying the rendered `platform` Application once on the management cluster.
+Use the [platform bootstrap](../../../../../../readme.md#usage) to apply the complete overlay once on the management cluster. Enable Helm rendering only when the selected components use charts.
 
-For repository credentials, select the [GitHub App](../repos/github/kustomization.yaml) or [Azure DevOps](../repos/azure-devops/kustomization.yaml) example in [repos](../repos/kustomization.yaml). Set the URL, store and key names in your overlay. Keep the GitHub private key in PEM format in the vault.
+For repository credentials, select one or more examples in [repos](../repos/kustomization.yaml). Set the URL, store and key names in your overlay. Keep the GitHub private key in PEM format in the vault.
 
 ### 2. Configure ClusterSecretStore
 

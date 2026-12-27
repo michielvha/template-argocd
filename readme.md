@@ -20,10 +20,7 @@ It depends on the cloud provider you are using, or maybe you are on prem, who kn
 The purpose of this repository is to provide a basic template that can be used as a starting point for any platform no matter which infrastructure you are on. 
 While the main focus of this template is the cloud we will include an on-prem component as well (for all my home labbers and true kubernetes warriors).
 
-Given our requirements we have decided to follow the GitOps separation of concerns, this repository will only contain the platform related application components and not the application workload related components.
-It will also not include any infrastructure related components (CSI Drivers, Cloud-Specific controllers,...), as these should be managed outside argocd by an IaC tool (enabled via add-ons).
-
-We allow developers to create their own infrastructure related components via crossplane, but only if these are app related and not infra related.
+The management cluster runs Argo CD and the components it needs to operate. This repository owns their configuration. I keep the workload clusters' bootstrap in separate Applications so I can upgrade their controllers on a different schedule.
 
 ### GitOps Definition
 
@@ -35,14 +32,11 @@ We consider GitOps to be:
   - Automated deployment of changes (through pull requests) on main branch using "trunk-based" development.
 - Clear separation of concerns between platform setup, argocd applications and K8S application configuration.
 
-To ensure separation of concerns, three repositories are used to manage the complete platform setup:
+I use three repositories for the platform team.
 
-* Platform foundation and component
-  installation: <TO_ADD>
-* Argo CD application
-  definitions: <TO_ADD>
-* Kubernetes manifests or Helm charts used by Argo CD
-  applications: <TO_ADD>
+- **Platform** owns the management cluster overlay, including Argo CD, ESO and any controllers the management cluster needs.
+- **Apps** declares Argo CD Applications, their source revisions and their destinations. The root Application selects the workload bootstrap for each cluster.
+- **Resources** holds the manifests and overlays for those Applications, including the workload clusters' bootstrap components.
 
 ## Essential Platform Components
 
@@ -68,11 +62,7 @@ These components enhance the platform's capabilities but are not strictly necess
   - **AWS Load Balancer Controller:** for managing load balancers (ALB/NLB) in AWS environments via ingress sources, currently only option for proper aws integration.
   - **Metal-lb:** as a simple, lightweight load balancer for bare-metal Kubernetes clusters.
 
-> [!NOTE]
-> You might notice that we do not include many tools, this is fully intentional.
-> Any application that is not strictly required for the platform's core functionality (e.g. additional policies, auto-scaling, monitoring,...) has been left out.
-> While not strictly required, they are often applications that must run on every platform cluster and should instead be added to a ``post-deploy`` application,
-> which is managed by **Argo CD** through the ``k8s-resources``` workload manifests repository.
+A workload cluster can run its own ESO or load balancer controller. Its bootstrap Application owns that installation. Changing a version in this repository only changes the management cluster.
 
 ## Repository Structure
 
@@ -87,7 +77,6 @@ manifests/
     external-secrets-operator/      # ESO base setup
     reloader/                       # Reloader base setup
   overlays/
-    dev/                            # Development environment overlay
     prd/                            # Production environment overlay
 ```
 
@@ -97,15 +86,31 @@ Main overlays import the applicative bases, which may include their own respecti
 
 ## Usage
 
-For production, set the repository URL in [platform-app.yaml](manifests/base/platform-app.yaml) to your fork. Choose the provider overlays in [the production configuration](manifests/overlays/prd/kustomization.yaml). The platform Application manages Argo CD and the selected components.
+Set the repository URL in [platform-app.yaml](manifests/base/platform-app.yaml) to your fork. The [production overlay](manifests/overlays/prd/kustomization.yaml) selects the components and sets the Application's source path to that same overlay.
 
-Render the configuration before bootstrapping the management cluster.
+Argo CD uses the pinned [GitHub HA manifest](manifests/base/argocd/overlays/prd/kustomization.yaml). The default overlay includes Argo CD and Reloader. To add ESO, uncomment one provider overlay. For AWS, you can also enable the load balancer controller. Fill in the placeholders for your environment before applying anything.
+
+Render the full platform once and inspect the output. Use the first command for the default overlay. Use the second if any selected component uses `helmCharts`, including ESO or the AWS load balancer controller.
+
+```bash
+kubectl kustomize manifests/overlays/prd
+```
 
 ```bash
 kubectl kustomize --enable-helm manifests/overlays/prd
 ```
 
-Check the output, including the Application's source path and the resources it will prune. Once Argo CD is installed, apply the rendered `platform` Application once in the `argocd` namespace. Argo CD then syncs changes from Git.
+For the first deployment, pipe the selected build into one apply on the management cluster. For example, with ESO enabled:
+
+```bash
+kubectl kustomize --enable-helm manifests/overlays/prd | kubectl apply --server-side --field-manager=argocd-controller -f -
+```
+
+This installs the components and the `platform` Application together. Argo CD then reconciles the platform from Git. Apply the root Application from your apps repository separately to start managing workload clusters.
+
+## Dependency updates
+
+[Renovate](renovate.json) tracks the Helm chart versions and the release tags in raw GitHub URLs in Kustomize files. Enable Renovate for your fork and review the rendered overlay before merging an update.
 
 ## TODO:
 
