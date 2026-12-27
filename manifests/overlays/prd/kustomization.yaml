@@ -6,7 +6,9 @@ resources:
 - ../../base/ # import only agnostic components in base.
 - ../../base/argocd/overlays/prd
 #- ../../base/aws-load-balancer-controller/overlays/prd
-- ../../base/external-secrets-operator
+# Choose one ESO overlay for your platform.
+# - ../../base/external-secrets-operator/overlays/azure
+# - ../../base/external-secrets-operator/overlays/aws
 
 
 patches:
@@ -16,4 +18,4 @@ patches:
   patch: |-
     - op: replace
       path: /spec/source/path
-      value: manifests/platform/overlays/prd
+      value: manifests/overlays/prd

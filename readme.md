@@ -97,25 +97,15 @@ Main overlays import the applicative bases, which may include their own respecti
 
 ## Usage
 
-Apply the appropriate overlay to the target Kubernetes cluster (development or production).  
-Components will be deployed into their respective namespaces:
+For production, set the repository URL in [platform-app.yaml](manifests/base/platform-app.yaml) to your fork. Choose the provider overlays in [the production configuration](manifests/overlays/prd/kustomization.yaml). The platform Application manages Argo CD and the selected components.
 
-- Argo CD: `argocd` namespace
-- External Secrets Operator: `external-secrets` namespace
-- AWS Load Balancer Controller: `kube-system` namespace
-- Reloader: `reloader` namespace
+Render the configuration before bootstrapping the management cluster.
 
 ```bash
-# Development
-kubectl apply -k manifests/platform/overlays/dev
-
-# Production
-kubectl apply -k manifests/platform/overlays/prd
+kubectl kustomize --enable-helm manifests/overlays/prd
 ```
 
-This setup ensures that all platform components are installed and configured to work together, with Argo CD managing its
-own resources and the broader application ecosystem within the cluster.
-
+Check the output, including the Application's source path and the resources it will prune. Once Argo CD is installed, apply the rendered `platform` Application once in the `argocd` namespace. Argo CD then syncs changes from Git.
 
 ## TODO:
 

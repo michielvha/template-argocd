@@ -72,7 +72,7 @@ Refer to the [ArgoCD documentation](https://argoproj.github.io/argo-cd/operator-
 
 ### Applications
 
-Use [argocd-app.yaml](argocd-app.yaml) for Argo CD self-management. Point it at your fork and check the production overlay before applying it once. The platform Application manages the wider platform. Keep the two Applications from managing the same Argo CD resources.
+The [platform Application](../platform-app.yaml) manages Argo CD through the [production overlay](../../overlays/prd/kustomization.yaml). Set the repository URL to your fork and check the rendered overlay before applying it once.
 
 Each team should have their own application directories:
 - `argocd-apps`: Contains all applications managed by ArgoCD (deployed with an app of apps pattern)
