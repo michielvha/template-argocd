@@ -5,7 +5,7 @@ namespace: argocd
 
 resources:
 - ../../base
-- https://raw.githubusercontent.com/argoproj/argo-cd/v3.1.4/manifests/ha/install.yaml
+- https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/ha/install.yaml
 - projects
 
 configMapGenerator:
