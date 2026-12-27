@@ -16,7 +16,6 @@ manifests/
       overlays/
         dev/                 # Development environment specific configs
           projects/          # ArgoCD projects for dev
-          repos/             # Repository configurations for dev
         prd/                 # Production environment specific configs
           clusters/          # Managed clusters in production
           projects/          # ArgoCD projects for production
@@ -46,7 +45,12 @@ Currently, we have:
 You can add more overlays for other environments as needed.
 
 ### Version Management
-Each environment overlay pins the Argo CD HA manifest by GitHub release tag. Update the URL in the corresponding `overlays/{env}/kustomization.yaml`. Renovate tracks those tags.
+Each environment overlay pins the Argo CD HA manifest by GitHub release tag. Renovate tracks those tags.
+
+- [Development](overlays/dev/kustomization.yaml) has its own version pin.
+- [Production](overlays/prd/kustomization.yaml) pins the version used by the platform overlay.
+
+You can test an upgrade in development before updating the production pin.
 
 ## Additional Components
 
@@ -56,7 +60,7 @@ Declarative Cluster configurations ensures easy deployment using azure workload 
 
 To enable this the `azure-patches.yaml` file should be patched onto the configuration. A template has been provided, but it can be customized as needed.
 
-Refer to this Guide to figure out how to do this
+Refer to the [declarative AKS onboarding guide](overlays/prd/clusters/readme.md) for the identity, store and cluster overlays.
 
 ### Projects
 All projects & RBAC can be configured in the projects directory.
@@ -78,7 +82,17 @@ Each team should have their own application directories:
 
 ## Installation and Management
 
-Use the [platform bootstrap](../../../readme.md#usage) for installation and recovery. The production overlay includes Argo CD and the components you enable. For upgrades, change the relevant pin in Git and review the rendered resources before merging.
+### Installation
+
+The [platform bootstrap](../../../readme.md#usage) installs Argo CD in the `argocd` namespace together with the other components you enable. The platform Application points at the same overlay, so Argo CD manages its own installation after the initial apply.
+
+### Upgrade
+
+Before upgrading Argo CD, check the [supported Kubernetes versions](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/#supported-versions). Update the GitHub manifest URL in the appropriate `overlays/{env}/kustomization.yaml` and review the rendered changes before merging.
+
+### Recovery
+
+If I need to rebuild the management cluster, I start with the same platform overlay. This brings back Argo CD and its dependencies, including ESO if the platform manages it. I check that Argo CD can read Git and reach the workload clusters before restoring the root Application from `argocd-apps`. That Application brings back the workload Applications.
 
 ## References
 
