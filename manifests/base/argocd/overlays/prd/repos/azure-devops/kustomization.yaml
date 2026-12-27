@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: azure-devops-
+resources:
+- ../../../../base/repos
+
+patches:
+- patch: |-
+    apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: repo-external-secret
+    spec:
+      secretStoreRef:
+        name: argocd-prd-store
+      target:
+        name: azure-devops-repo-secret
+        template:
+          data:
+            url: https://dev.azure.com/example-org/team/_git/
+            username: "{{ .username }}"
+            password: "{{ .password }}"
+      data:
+        - secretKey: username
+          remoteRef:
+            key: secret/azure-devops-username
+        - secretKey: password
+          remoteRef:
+            key: secret/azure-devops-pat

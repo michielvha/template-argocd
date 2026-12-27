@@ -1,5 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-resources:
-  - team-repo/
+# Replace [] with the overlays you want to enable.
+resources: []
+# - github
+# - azure-devops
+# - gitlab
+# - bitbucket-cloud

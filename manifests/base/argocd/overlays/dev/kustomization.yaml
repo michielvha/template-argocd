@@ -1,4 +1,3 @@
-# TODO: Align with PRD overlay once done, everything here should be considered outdated.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -33,10 +32,3 @@ configMapGenerator:
 
 patches:
 - path: patches.yaml
-- target:
-    kind: Application
-    name: argocd
-  patch: |-
-    - op: replace
-      path: /spec/source/path
-      value: manifests/platform/overlays/dev

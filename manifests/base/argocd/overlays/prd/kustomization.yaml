@@ -7,6 +7,8 @@ resources:
 - ../../base
 - https://raw.githubusercontent.com/argoproj/argo-cd/v3.1.6/manifests/ha/install.yaml
 - projects
+# - clusters  # Enable after selecting the cluster overlays.
+# - repos     # Enable after selecting repository overlays.
 
 configMapGenerator:
 - name: argocd-cm
@@ -32,7 +34,7 @@ configMapGenerator:
 patches:
 - path: patches.yaml
 
-# - path: azure-patch.yaml # (uncomment if using Azure Workload Identity)
+# - path: azure-patches.yaml # (uncomment if using Azure Workload Identity)
 
 - target:
     kind: ClusterRole

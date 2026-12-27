@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- ../../../../base/eks-clusters
+
+patches:
+- target:
+    kind: ExternalSecret
+    name: eks-cluster-external-secret
+  patch: |-
+    - op: replace
+      path: /metadata/name
+      value: cluster-example-eks
+    - op: replace
+      path: /spec/secretStoreRef/name
+      value: eks-connection-metadata
+    - op: replace
+      path: /spec/target/name
+      value: cluster-example-eks
+    - op: replace
+      path: /spec/dataFrom/0/extract/key
+      value: argocd-clusters/example-eks

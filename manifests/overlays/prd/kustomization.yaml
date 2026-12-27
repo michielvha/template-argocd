@@ -3,11 +3,12 @@ kind: Kustomization
 
 resources:
 - namespaces.yaml # extra namespaces for argocd apps
-- ../../base/ # import only agnostic components in base.
+- ../../base/ # Platform Application and Reloader
 - ../../base/argocd/overlays/prd
-#- ../../base/aws-load-balancer-controller/overlays/prd
-- ../../base/external-secrets-operator
-
+# - ../../base/aws-load-balancer-controller/overlays/prd
+# Choose one ESO overlay if this platform manages ESO.
+# - ../../base/external-secrets-operator/overlays/azure
+# - ../../base/external-secrets-operator/overlays/aws
 
 patches:
 - target:
@@ -16,4 +17,4 @@ patches:
   patch: |-
     - op: replace
       path: /spec/source/path
-      value: manifests/platform/overlays/prd
+      value: manifests/overlays/prd

@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: gitlab-
+resources:
+- ../../../../base/repos
+
+patches:
+- patch: |-
+    apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: repo-external-secret
+    spec:
+      secretStoreRef:
+        name: argocd-prd-store
+      target:
+        name: gitlab-repo-secret
+        template:
+          data:
+            url: https://gitlab.com/example-group/
+            username: "{{ .username }}"
+            password: "{{ .password }}"
+      data:
+        - secretKey: username
+          remoteRef:
+            key: secret/gitlab-deploy-username
+        - secretKey: password
+          remoteRef:
+            key: secret/gitlab-deploy-token
