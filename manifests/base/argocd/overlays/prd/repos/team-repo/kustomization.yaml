@@ -17,5 +17,10 @@ patches:
       value: team-repo-secret
     - op: replace
       path: /spec/target/template/data/url
-      value: https://github.com/michielvha/k8s-resources
-    
+      value: https://dev.azure.com/example/team/_git/
+    - op: replace
+      path: /spec/data/0/remoteRef/key
+      value: secret/team-repo-password
+    - op: replace
+      path: /spec/data/1/remoteRef/key
+      value: secret/team-repo-username

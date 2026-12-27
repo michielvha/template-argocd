@@ -7,11 +7,13 @@ To leverage Azure Workload Identity for automatically adding AKS clusters to Arg
 
 ### Prerequisites
 
-1. **Azure User-Managed Identities (UMIs):** Set up UMIs in Azure with federated credentials and appropriate rights to access AKS cluster credentials. The UMI must be able to read secrets from the Key Vault where cluster CA cert and server URL are stored.
+1. **Azure User-Managed Identities (UMIs):** Set up UMIs in Azure with federated credentials and appropriate rights to access AKS cluster credentials. Use a separate identity for ESO with Key Vault Secrets User on the vault. Argo CD needs access to the workload AKS cluster.
 
 2. **Azure Key Vault Secrets:** Store the following secrets in your Key Vault (e.g. `argocd-prd-akv`):
    - `<cluster-name>-ca-cert`: Base64-encoded CA certificate from the target cluster
    - `<cluster-name>-server-url`: Private endpoint URL of the target cluster's API server
+
+Run `bash check-onboarding.sh aks-int-we` from this directory after syncing the overlay. Use the management cluster context and sign in to Argo CD first.
 
 ### 1. Enable Azure Workload Identity for ArgoCD
 
@@ -27,7 +29,11 @@ Update the placeholders in `azure-patches.yaml`:
 - `<ARGOCD_UMI_CLIENT_ID>`: Client ID of your Azure Workload Identity
 - `<YOUR_TENANT_ID>`: Azure tenant ID
 
-This patches the `argocd-server` and `argocd-application-controller` ServiceAccounts with workload identity annotations, and sets `azure.workload.identity/use: "true"` on their deployments.
+This patches the `argocd-server` and `argocd-application-controller` ServiceAccounts with workload identity annotations, and sets `azure.workload.identity/use: "true"` on the server Deployment and controller StatefulSet.
+
+Set the ESO client ID and tenant ID in the [Azure Helm overlay](../../../../external-secrets-operator/overlays/azure/kustomization.yaml). Use the Argo CD client ID in the [cluster base](../../../base/aks-clusters/external-secret.yaml).
+
+Point [argocd-app.yaml](../../../argocd-app.yaml) at your fork. Render the production overlay and check the result before applying the Application once on the management cluster. Enable `clusters` and `repos` separately in the production overlay when each is ready.
 
 ### 2. Configure ClusterSecretStore
 
@@ -113,7 +119,7 @@ resources:
 ### How It Works
 
 The base ExternalSecret at `manifests/base/argocd/base/aks-clusters/external-secret.yaml` defines the template. It:
-- References the `argocd-prd-store` SecretStore
+- References the `argocd-prd-store` ClusterSecretStore
 - Uses `argocd-k8s-auth` with Azure Workload Identity for cluster authentication
 - Fetches `caCert` and `serverUrl` from Key Vault
 

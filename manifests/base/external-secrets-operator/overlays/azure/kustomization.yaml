@@ -15,5 +15,7 @@ helmCharts:
   repo: https://charts.external-secrets.io
   valuesInline:
     serviceAccount:
-      annotations:
       name: external-secrets
+      annotations:
+        azure.workload.identity/client-id: <ESO_UMI_CLIENT_ID>
+        azure.workload.identity/tenant-id: <YOUR_TENANT_ID>
