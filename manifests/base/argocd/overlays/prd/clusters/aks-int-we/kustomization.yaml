@@ -13,6 +13,9 @@ patches:
       path: /metadata/name
       value: aks-int-we-cluster-external-secret
     - op: replace
+      path: /spec/secretStoreRef/name
+      value: argocd-prd-store
+    - op: replace
       path: /spec/target/name
       value: aks-int-we-cluster-secret
     - op: replace

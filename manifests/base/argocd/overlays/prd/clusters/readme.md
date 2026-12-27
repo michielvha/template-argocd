@@ -37,11 +37,11 @@ Point the [platform Application](../../../../platform-app.yaml) at your fork. In
 
 Render from the repository root with `kubectl kustomize --enable-helm manifests/overlays/prd`. Check the resources and the Application's source before applying the rendered `platform` Application once on the management cluster.
 
-For the optional [GitHub example](../repos/team-repo/kustomization.yaml), replace the organization URL and set the three GitHub App values in Key Vault. Store the private key as a PEM string. The overlay replaces the entire AWS data mapping with Azure keys. For Azure DevOps, use the [separate base](../../../base/repos/azdevops-external-secret.yaml) and supply the target name and URL.
+For repository credentials, select the [GitHub App](../repos/github/kustomization.yaml) or [Azure DevOps](../repos/azure-devops/kustomization.yaml) example in [repos](../repos/kustomization.yaml). Set the URL, store and key names in your overlay. Keep the GitHub private key in PEM format in the vault.
 
 ### 2. Configure ClusterSecretStore
 
-The External Secrets Operator uses a `ClusterSecretStore` named `argocd-prd-store` (see `manifests/base/external-secrets-operator/overlays/azure/cluster-secret-store.yaml`). Ensure:
+The AKS overlay selects `argocd-prd-store` because the ExternalSecret is in `argocd` and the Azure service account is in `external-secrets`. The Azure example uses a `ClusterSecretStore` (see `manifests/base/external-secrets-operator/overlays/azure/cluster-secret-store.yaml`). Ensure:
 - The Key Vault URL is correct
 - The `argocd` namespace is included in the store's `conditions.namespaces`
 
@@ -80,6 +80,9 @@ patches:
     - op: replace
       path: /metadata/name
       value: <cluster-name>-cluster-external-secret
+    - op: replace
+      path: /spec/secretStoreRef/name
+      value: argocd-prd-store
     - op: replace
       path: /spec/target/name
       value: <cluster-name>-cluster-secret
@@ -123,7 +126,7 @@ resources:
 ### How It Works
 
 The base ExternalSecret at `manifests/base/argocd/base/aks-clusters/external-secret.yaml` defines the template. It:
-- References the `argocd-prd-store` ClusterSecretStore
+- Uses the store selected in the cluster overlay
 - Uses `argocd-k8s-auth` with Azure Workload Identity for cluster authentication
 - Fetches `caCert` and `serverUrl` from Key Vault
 

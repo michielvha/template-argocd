@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namePrefix: github-
+resources:
+- ../../../../base/repos
+
+patches:
+- patch: |-
+    apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: repo-external-secret
+    spec:
+      secretStoreRef:
+        name: argocd-prd-store
+      target:
+        name: github-repo-secret
+        template:
+          data:
+            url: https://github.com/example-org/
+            githubAppID: "{{ .app_id }}"
+            githubAppInstallationID: "{{ .installation_id }}"
+            githubAppPrivateKey: "{{ .private_key_pem }}"
+      data:
+        - secretKey: app_id
+          remoteRef:
+            key: secret/github-app-id
+        - secretKey: installation_id
+          remoteRef:
+            key: secret/github-app-installation-id
+        - secretKey: private_key_pem
+          remoteRef:
+            key: secret/github-app-private-key
