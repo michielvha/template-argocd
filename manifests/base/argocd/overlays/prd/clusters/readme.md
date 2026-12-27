@@ -45,6 +45,8 @@ The AKS overlay selects `argocd-prd-store` because the ExternalSecret is in `arg
 - The Key Vault URL is correct
 - The `argocd` namespace is included in the store's `conditions.namespaces`
 
+For EKS, use the [EKS base and example overlay](../../../readme.md#declarative-cluster-configuration). The steps below are for AKS.
+
 ### 3. Add a New Cluster
 
 To add a new AKS cluster to ArgoCD:
@@ -101,7 +103,7 @@ Replace `<cluster-name>` with your cluster identifier (e.g. `aks-int-we`). This 
 
 **c) Register the cluster in the clusters kustomization**
 
-Add your cluster folder to `clusters/kustomization.yaml`:
+Replace the empty resources list in `clusters/kustomization.yaml` with the cluster folders you want to register:
 
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1

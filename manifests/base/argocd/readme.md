@@ -12,6 +12,7 @@ manifests/
     argocd/                  
       base/                  # Base ArgoCD
         aks-clusters/        # Base AKS cluster configurations
+        eks-clusters/        # Base EKS cluster configurations
         repos/               # Base repository configurations
       overlays/
         dev/                 # Development environment specific configs
@@ -29,8 +30,7 @@ The base configuration of ArgoCD is done in the `base` folder.
 This folder contains all the general basic deployment configuration of ArgoCD.
 
 ### Base Clusters
-The AKS cluster template lives in `base/aks-clusters`.
-This folder contains all the general basic cluster configuration of ArgoCD.
+The [AKS base](base/aks-clusters/external-secret.yaml) reads the API URL and CA from Key Vault. The [EKS base](base/eks-clusters/external-secret.yaml) reads one JSON value from AWS Secrets Manager. Both create Argo CD cluster Secrets through ESO.
 
 ### Base Repos
 The base repo configuration is done in the `base/repos` folder.
@@ -50,17 +50,21 @@ Each environment overlay pins the Argo CD HA manifest by GitHub release tag. Ren
 - [Development](overlays/dev/kustomization.yaml) has its own version pin.
 - [Production](overlays/prd/kustomization.yaml) pins the version used by the platform overlay.
 
-You can test an upgrade in development before updating the production pin.
+Test an upgrade on a separate management cluster with the [dev platform overlay](../../overlays/dev/kustomization.yaml) before updating the production pin.
 
 ## Additional Components
 
 ### Declarative Cluster Configuration
 
-Declarative Cluster configurations ensures easy deployment using azure workload identities. If cluster has to be redeployed, it will be automatically be re-added to ArgoCD.
+Once you select a cluster in Git, ESO keeps its registration in sync. When you recreate the cluster, update its connection details in the store and keep the overlay pointing at the right keys.
 
-To enable this the `azure-patches.yaml` file should be patched onto the configuration. A template has been provided, but it can be customized as needed.
+For AKS, enable `azure-patches.yaml` to configure Azure Workload Identity for Argo CD.
 
 Refer to the [declarative AKS onboarding guide](overlays/prd/clusters/readme.md) for the identity, store and cluster overlays.
+
+For EKS, the [workload Terraform example](https://github.com/vhco-pro/terraform-aws-eks-template/tree/v0.3.0/examples.d/declarative/workload) publishes the connection details under `argocd-clusters/<cluster-name>`. The management cluster needs ESO with read access to that entry and Argo CD with permission to assume the workload role.
+
+In [clusters/kustomization.yaml](overlays/prd/clusters/kustomization.yaml), replace the empty list with the [EKS store](overlays/prd/clusters/eks-secret-store.yaml) and [cluster overlay](overlays/prd/clusters/example-eks/kustomization.yaml). Set the AWS region and secret key to match Terraform. Reuse the store for clusters in the same region. If you already have a SecretStore in `argocd`, use its name in the cluster overlay and skip the example store. Enable `clusters` in the Argo CD overlay to register the selected clusters.
 
 ### Projects
 All projects & RBAC can be configured in the projects directory.

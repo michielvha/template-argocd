@@ -1,6 +1,6 @@
 # GitOps Platform Template
 
-This repository is used for bootstrapping a **complete GitOps platform foundation** including Continous Delivery, Secret Management, and load balancing controllers.  
+This repository is used for bootstrapping a **complete GitOps platform foundation** including Continuous Delivery, Secret Management, and load balancing controllers.
 
 It serves as a base template for managing a GitOps platform configurations across different environments (development and production) using a kustomize-based approach.
 
@@ -20,15 +20,15 @@ It depends on the cloud provider you are using, or maybe you are on prem, who kn
 The purpose of this repository is to provide a basic template that can be used as a starting point for any platform no matter which infrastructure you are on. 
 While the main focus of this template is the cloud we will include an on-prem component as well (for all my home labbers and true kubernetes warriors).
 
-Given our requirements we have decided to follow the GitOps separation of concerns. This repository contains the platform components that run on the management cluster. I keep the workload clusters' bootstrap in separate Applications so I can upgrade their controllers on a different schedule.
+I use this pattern when I want to upgrade the management cluster and the workload clusters independently. This repository contains the components that run on the management cluster. Each workload cluster gets its own bootstrap Application.
 
 I use IaC for the infrastructure the cluster needs, including the cloud resources and IAM roles for its controllers. For example, on AWS I create the role with Terraform and deploy the load balancer controller through the platform overlay if the management cluster needs it.
 
-We allow developers to create their own infrastructure related components via Crossplane for their applications. The platform team owns the shared infrastructure.
+For application infrastructure, I like to give developers self-service through Crossplane. The platform team owns the shared infrastructure and defines what teams can provision.
 
 ### GitOps Definition
 
-We consider GitOps to be:
+The GitOps conventions I use for this setup:
 
 - Git as the single source of truth for declarative infrastructure and applications.
   - state is automatically reconciled by agents (pull based).
@@ -86,6 +86,7 @@ manifests/
     external-secrets-operator/      # ESO base setup
     reloader/                       # Reloader base setup
   overlays/
+    dev/                            # Separate management cluster for upgrade testing
     prd/                            # Production environment overlay
 ```
 
@@ -93,13 +94,13 @@ manifests/
 
 Main overlays import the applicative bases, which may include their own respective overlays if the config is not identical for all environments.
 
-The template ships with one complete platform overlay, `prd`. Argo CD also has its own `dev` and `prd` component overlays. For a development platform, start with a copy of the production platform overlay, select the development components and change the Application source path to match.
+I run a separate management cluster for development. I test upgrades there first, then promote the version I tested to production. Each platform Application tracks its own overlay on `main`.
 
 ## Usage
 
-Set the repository URL in [platform-app.yaml](manifests/base/platform-app.yaml) to your fork. The [production overlay](manifests/overlays/prd/kustomization.yaml) selects the components and sets the Application's source path to that same overlay.
+Set the repository URL in [platform-app.yaml](manifests/base/platform-app.yaml) to your fork. The [development](manifests/overlays/dev/kustomization.yaml) and [production](manifests/overlays/prd/kustomization.yaml) overlays each select their components and set the Application source path to their own directory.
 
-Argo CD uses the pinned [GitHub HA manifest](manifests/base/argocd/overlays/prd/kustomization.yaml). The default overlay includes Argo CD and Reloader. To add ESO, uncomment one provider overlay. For AWS, you can also enable the load balancer controller. Fill in the placeholders for your environment before applying anything.
+Argo CD uses the pinned GitHub HA manifest in the [dev](manifests/base/argocd/overlays/dev/kustomization.yaml) and [prd](manifests/base/argocd/overlays/prd/kustomization.yaml) component overlays. The default overlay includes Argo CD and Reloader. To add ESO, uncomment one provider overlay. For AWS, you can also enable the load balancer controller. Fill in the placeholders for your environment before applying anything.
 
 Components will be deployed into their respective namespaces:
 
@@ -108,17 +109,21 @@ Components will be deployed into their respective namespaces:
 - AWS Load Balancer Controller: `kube-system` namespace
 - Reloader: `reloader` namespace
 
-Render the full platform once and inspect the output. Use the first command for the default overlay. Use the second if any selected component uses `helmCharts`, including ESO or the AWS load balancer controller.
+Pick the overlay that matches the management cluster you are working on. Render it and inspect the output. Use `--enable-helm` only if a selected component uses `helmCharts`, including ESO or the AWS load balancer controller.
 
 ```bash
+# Default components
+kubectl kustomize manifests/overlays/dev
 kubectl kustomize manifests/overlays/prd
 ```
 
 ```bash
+# With Helm charts
+kubectl kustomize --enable-helm manifests/overlays/dev
 kubectl kustomize --enable-helm manifests/overlays/prd
 ```
 
-For the first deployment, commit the configuration to the branch the Application tracks and check your management cluster context. Pipe the selected build into one apply. With the default overlay:
+For the first deployment, commit the configuration to the branch the Application tracks and check your management cluster context. Pipe the selected build into one apply. These examples use `prd`. Substitute `dev` for the development cluster. With the default overlay:
 
 ```bash
 kubectl kustomize manifests/overlays/prd | kubectl apply --server-side --field-manager=argocd-controller -f -
@@ -132,6 +137,10 @@ kubectl kustomize --enable-helm manifests/overlays/prd | kubectl apply --server-
 
 I use the same field manager as Argo CD so it can take over the resources from the first sync. This installs the components and the `platform` Application together. Argo CD then reconciles the platform from Git. Apply the root Application from your apps repository separately to start managing workload clusters.
 
+## Workload cluster registration
+
+The [Argo CD component](manifests/base/argocd/readme.md#declarative-cluster-configuration) includes separate AKS and EKS bases. I select the workload clusters in Git after the infrastructure is ready. ESO reads the connection details from the chosen store and creates the Argo CD cluster Secrets on the management cluster.
+
 ## Dependency updates
 
 [Renovate](renovate.json) tracks the Helm chart versions and the release tags in raw GitHub URLs in Kustomize files. Enable Renovate for your fork and review the rendered overlay before merging an update.
@@ -142,4 +151,3 @@ I use the same field manager as Argo CD so it can take over the resources from t
 - Add Cluster Auto Scaler
 - **Turn into our main template that has functionalities for all cloud platforms we've used. We should allow to easily enable and disable these features via kustomize.**
 - **Add references to the infrastructure repos for azure, eks and use ansible with proxmox for on-prem.**
-- **Extend with EKS Declarative cluster addition.**

@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+- namespaces.yaml # extra namespaces for argocd apps
+- ../../base/ # Platform Application and Reloader
+- ../../base/argocd/overlays/dev
+# - ../../base/aws-load-balancer-controller/overlays/dev
+# Choose one ESO overlay if this platform manages ESO.
+# - ../../base/external-secrets-operator/overlays/azure
+# - ../../base/external-secrets-operator/overlays/aws
+
+patches:
+- target:
+    kind: Application
+    name: platform
+  patch: |-
+    - op: replace
+      path: /spec/source/path
+      value: manifests/overlays/dev
