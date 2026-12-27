@@ -38,9 +38,11 @@ The GitOps conventions I use for this setup:
 
 To ensure separation of concerns, three repositories are used to manage the complete platform setup:
 
-- **Platform** owns the management cluster overlay, including Argo CD, ESO and any controllers the management cluster needs.
-- **Apps** declares Argo CD Applications, their source revisions and their destinations. The root Application selects the workload bootstrap for each cluster.
-- **Resources** holds the manifests and overlays for those Applications, including the workload clusters' bootstrap components.
+- [**Platform**](https://github.com/michielvha/template-argocd) owns the management cluster overlay, including Argo CD, ESO and any controllers the management cluster needs.
+- [**Apps**](https://github.com/michielvha/template-ArgoCD-Apps) declares Argo CD Applications, their source revisions and their destinations. The root Application selects the workload bootstrap for each cluster.
+- [**Resources**](https://github.com/michielvha/k8s-resources) holds the manifests and overlays for those Applications, including the workload clusters' bootstrap components.
+
+The apps and resources repositories are private while I prepare the examples for publication. You can use this template with your own repositories by pointing the root Application at your apps repository and each workload Application at its resources overlay.
 
 ## Essential Platform Components
 
